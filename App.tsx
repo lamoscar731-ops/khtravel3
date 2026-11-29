@@ -227,11 +227,12 @@ const App: React.FC = () => {
 
   const handleSelectDestination = (city: string) => {
       vibrate();
-      setDestination(city);
+      const normalizedCity = city.trim().toUpperCase();
+      setDestination(normalizedCity);
       setShowDestSelector(false);
       let foundCountry = '';
       for (const [country, cities] of Object.entries(COUNTRY_CITIES)) {
-          if ((cities as string[]).includes(city)) {
+          if ((cities as string[]).includes(normalizedCity)) {
               foundCountry = country;
               break;
           }
@@ -570,6 +571,9 @@ const App: React.FC = () => {
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
   const handleToggleItemSelection = (id: string) => { vibrate(); const newSet = new Set(selectedItemIds); if (newSet.has(id)) newSet.delete(id); else newSet.add(id); setSelectedItemIds(newSet); };
 
+  const normalizedDestinationSearch = destSearch.trim().toUpperCase();
+  const hasDestinationMatches = Object.values(COUNTRY_CITIES).some((cities) => cities.some((city) => city.includes(normalizedDestinationSearch)));
+
   return (
     <div className="app-shell min-h-screen bg-black pb-24 text-neutral-200 font-sans relative">
           <div className={`fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm items-center justify-center p-6 ${showSettings ? 'flex' : 'hidden'}`}>
@@ -886,17 +890,23 @@ const App: React.FC = () => {
                    <h3 className="text-lg font-bold text-white uppercase tracking-wider">{T.SELECT_DEST[lang]}</h3>
                    <button onClick={() => setShowDestSelector(false)} className="text-neutral-500 hover:text-white p-2 text-xl">✕</button>
                </div>
-               <input autoFocus className="bg-neutral-900 border border-neutral-700 rounded-lg p-4 text-sm text-white mb-4 w-full outline-none focus:border-white" placeholder="Search city..." value={destSearch} onChange={(e) => setDestSearch(e.target.value)} />
+               <input autoFocus className="bg-neutral-900 border border-neutral-700 rounded-lg p-4 text-sm text-white mb-4 w-full outline-none focus:border-white" style={{ fontFamily: 'inherit', textTransform: 'uppercase' }} placeholder={T.SEARCH_OR_ADD_DEST[lang]} value={destSearch} onChange={(e) => setDestSearch(e.target.value.toUpperCase())} />
                <div className="flex-1 overflow-y-auto no-scrollbar space-y-6">
                    {Object.entries(COUNTRY_CITIES).map(([country, cities]) => {
-                       const filteredCities = (cities as string[]).filter(c => c.toLowerCase().includes(destSearch.toLowerCase()));
+                       const filteredCities = (cities as string[]).filter(c => c.includes(normalizedDestinationSearch));
                        if (filteredCities.length === 0 && destSearch && country !== "OTHERS") return null;
                        return (
                            <div key={country}>
                                <h4 className="text-[10px] text-neutral-500 font-bold uppercase mb-2 sticky top-0 bg-black py-1">{country}</h4>
                                <div className="grid grid-cols-2 gap-2">
-                                   {filteredCities.map(city => (<button key={city} onClick={() => handleSelectDestination(city)} className="text-left p-3 rounded-lg bg-neutral-900 border border-neutral-800 text-xs text-white font-medium active:scale-95 transition-all">{city}</button>))}
+                                   {filteredCities.map(city => (<button key={city} onClick={() => handleSelectDestination(city)} className="text-left p-3 rounded-lg bg-neutral-900 border border-neutral-800 text-xs text-white font-medium uppercase active:scale-95 transition-all" style={{ fontFamily: 'inherit' }}>{city.toUpperCase()}</button>))}
+                                   {country === 'OTHERS' && normalizedDestinationSearch && !hasDestinationMatches && (
+                                       <button onClick={() => handleSelectDestination(normalizedDestinationSearch)} className="col-span-2 text-left p-3 rounded-lg bg-neutral-900 border border-dashed border-neutral-700 text-xs text-white font-medium uppercase active:scale-95 transition-all" style={{ fontFamily: 'inherit' }}>
+                                           + {T.ADD_DESTINATION[lang]}: {normalizedDestinationSearch}
+                                       </button>
+                                   )}
                                </div>
+                               {country === 'OTHERS' && <p className="mt-2 text-[9px] text-neutral-600 uppercase tracking-wide">{T.OTHERS_HELPER[lang]}</p>}
                            </div>
                        )
                    })}
