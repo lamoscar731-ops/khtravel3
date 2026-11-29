@@ -27,6 +27,8 @@ Add `OPENAI_API_KEY` as a server-side project environment variable in Vercel. `O
 - Weather forecasts come from Open-Meteo and appear only when the selected trip date falls in its forecast window. The app links to Open-Meteo for attribution. Forecasts are estimates, not live observations.
 - Currency conversions use Frankfurter reference rates; the rate date is shown beside the budget tracker. The app falls back to bundled rates if the service is unavailable.
 - By default, trip data remains in this browser's local storage. Optional shared cloud sync is documented below and needs a Supabase project.
+- Use **Download Backup** in Settings to save all trips to a JSON file. **Restore Backup** replaces the trips on the current device after confirmation; export a fresh backup first if you need to preserve them.
+- The calendar export includes itinerary stops, flight departures, and hotel check-in/check-out reminders. Import the `.ics` file into a calendar app and allow calendar notifications for alerts to appear.
 
 ## Optional shared cloud trips
 
@@ -36,3 +38,4 @@ Add `OPENAI_API_KEY` as a server-side project environment variable in Vercel. `O
 4. Redeploy the Vercel project. Each person signs in by email link. The trip owner enables sync and sends a one-time invite link, valid for seven days.
 
 Cloud writes use a version check. If both devices change the trip before syncing, the app asks which version to keep instead of silently overwriting one. Realtime updates require the `shared_trips` table to be enabled in the Supabase Realtime publication; the SQL script attempts to add it.
+

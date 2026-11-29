@@ -191,6 +191,7 @@ const App: React.FC = () => {
 
   const [importData, setImportData] = useState('');
   const coverInputRef = useRef<HTMLInputElement>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
   const activeTripRecord = trips.find((trip) => trip.id === activeTripId) || null;
 
   const handleCloudAttach = useCallback((cloudId: string) => {
@@ -281,6 +282,47 @@ const App: React.FC = () => {
       navigator.clipboard.writeText(encoded).then(() => showAppAlert("Trip code copied!"));
   };
 
+  const handleExportBackup = () => {
+      vibrate();
+      const backup = { format: 'khtravel-backup', version: 1, exportedAt: new Date().toISOString(), activeTripId, trips };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `khtravel-backup-${toLocalISODate(new Date())}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleRestoreBackup = async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      try {
+          const data = JSON.parse(await file.text());
+          const restoredTrips = data?.format === 'khtravel-backup' ? data.trips : data?.trips;
+          if (!Array.isArray(restoredTrips) || !restoredTrips.length || restoredTrips.some((trip: any) => !trip?.id || !trip?.destination || !Array.isArray(trip?.itinerary))) {
+              throw new Error(lang === 'TC' ? '備份檔格式無效。' : 'This backup file is not valid.');
+          }
+          if (!confirmAppAction(lang === 'TC' ? '還原會以備份內容取代這部裝置的所有行程。建議先匯出現有備份。繼續？' : 'Restore will replace all trips on this device. Export a backup first if you want to keep them. Continue?')) return;
+          const nextTrips: Trip[] = restoredTrips.map((trip: Trip) => ({
+              ...trip,
+              flights: trip.flights || [], hotels: trip.hotels || [], budget: trip.budget || [], contacts: trip.contacts || [],
+              checklist: trip.checklist || [], toGoList: trip.toGoList || [], notes: trip.notes || '', coverImage: trip.coverImage || '',
+          }));
+          setTrips(nextTrips);
+          const restoredActive = nextTrips.find((trip) => trip.id === data.activeTripId) || nextTrips[0];
+          setActiveTripId(restoredActive.id);
+          setSelectedDay(restoredActive.itinerary[0]?.dayId || 1);
+          setShowSettings(false);
+          showAppAlert(lang === 'TC' ? '備份已還原。' : 'Backup restored.');
+      } catch (error) {
+          showAppAlert(error instanceof Error ? error.message : (lang === 'TC' ? '無法讀取備份檔。' : 'Could not read the backup file.'));
+      }
+  };
+
   const handleImport = () => {
       vibrate();
       if (!importData) return;
@@ -317,24 +359,51 @@ const App: React.FC = () => {
   const handleExportCalendar = () => {
       vibrate();
       let icsContent = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//kh.travel//Trip Planner//EN\n";
+      let eventCount = 0;
+      const escapeIcs = (value: string) => value.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+      const addEvent = (summary: string, start: string, end: string, alarm: string, details?: string) => {
+          eventCount += 1;
+          const icsDate = (value: string) => value.startsWith(';VALUE=DATE:') ? value : `:${value}`;
+          icsContent += `BEGIN:VEVENT\nUID:khtravel-${Date.now()}-${eventCount}@khtravel.app\nSUMMARY:${escapeIcs(summary)}\nDTSTART${icsDate(start)}\nDTEND${icsDate(end)}\n`;
+          if (details) icsContent += `DESCRIPTION:${escapeIcs(details)}\n`;
+          icsContent += `BEGIN:VALARM\nACTION:DISPLAY\nDESCRIPTION:${escapeIcs(summary)}\nTRIGGER:${alarm}\nEND:VALARM\nEND:VEVENT\n`;
+      };
+      const timedEvent = (date: string, time: string, durationMinutes: number) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
+          const [year, month, day] = date.split('-').map(Number);
+          const [hour, minute] = time.split(':').map(Number);
+          if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
+          const start = new Date(year, month - 1, day, hour, minute);
+          const end = new Date(start.getTime() + durationMinutes * 60000);
+          const format = (value: Date) => `${value.getFullYear()}${String(value.getMonth() + 1).padStart(2, '0')}${String(value.getDate()).padStart(2, '0')}T${String(value.getHours()).padStart(2, '0')}${String(value.getMinutes()).padStart(2, '0')}00`;
+          return { start: format(start), end: format(end) };
+      };
       itinerary.forEach(day => {
           day.items.forEach(item => {
               if (item.title && item.time) {
-                  const dateStr = day.date.split(' ')[0].replace(/-/g, ''); 
-                  const timeStr = item.time.replace(':', '') + '00'; 
-                  const startDateTime = `${dateStr}T${timeStr}`;
-                  let endHour = parseInt(item.time.split(':')[0]) + 1;
-                  const endTimeStr = (endHour < 10 ? '0' + endHour : endHour) + item.time.split(':')[1] + '00';
-                  const endDateTime = `${dateStr}T${endTimeStr}`;
-                  icsContent += "BEGIN:VEVENT\n";
-                  icsContent += `SUMMARY:${item.title}\n`;
-                  icsContent += `DTSTART:${startDateTime}\n`;
-                  icsContent += `DTEND:${endDateTime}\n`;
-                  if (item.location) icsContent += `LOCATION:${item.location}\n`;
-                  if (item.description) icsContent += `DESCRIPTION:${item.description}\n`;
-                  icsContent += "END:VEVENT\n";
+                  const event = timedEvent(day.date.split(' ')[0], item.time, 60);
+                  if (event) addEvent(item.title, event.start, event.end, '-PT30M', [item.location, item.description].filter(Boolean).join(' · '));
               }
           });
+      });
+      flights.forEach((flight) => {
+          const departure = timedEvent(flight.departureDate, flight.departureTime, 60);
+          if (!departure) return;
+          const arrivalText = flight.arrivalDate && flight.arrivalTime ? `Arrival: ${flight.arrivalDate} ${flight.arrivalTime} · ${flight.arrivalAirport}` : flight.arrivalAirport;
+          addEvent(`FLIGHT ${flight.flightNumber || ''} · ${flight.departureAirport} → ${flight.arrivalAirport}`, departure.start, departure.end, '-PT2H', arrivalText);
+      });
+      hotels.forEach((hotel) => {
+          const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+          if (validDate(hotel.checkIn)) {
+              const nextDay = new Date(`${hotel.checkIn}T00:00:00`);
+              nextDay.setDate(nextDay.getDate() + 1);
+              const end = `${nextDay.getFullYear()}${String(nextDay.getMonth() + 1).padStart(2, '0')}${String(nextDay.getDate()).padStart(2, '0')}`;
+              addEvent(`HOTEL CHECK-IN · ${hotel.name}`, `;VALUE=DATE:${hotel.checkIn.replace(/-/g, '')}`, `;VALUE=DATE:${end}`, '-P1D', hotel.address);
+          }
+          if (validDate(hotel.checkOut)) {
+              const checkout = timedEvent(hotel.checkOut, '09:00', 30);
+              if (checkout) addEvent(`HOTEL CHECK-OUT · ${hotel.name}`, checkout.start, checkout.end, '-PT2H', hotel.address);
+          }
       });
       icsContent += "END:VCALENDAR";
       const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
@@ -542,6 +611,12 @@ const App: React.FC = () => {
 
                       <div>
                           <h4 className="text-[10px] text-neutral-500 font-bold uppercase mb-2">{T.SYNC_SHARE[lang]}</h4>
+                          <h4 className="text-[10px] text-neutral-500 font-bold uppercase mb-2">{lang === 'TC' ? '備份與還原' : 'BACKUP & RESTORE'}</h4>
+                          <div className="grid grid-cols-2 gap-2 mb-4">
+                              <button onClick={handleExportBackup} className="min-h-11 bg-neutral-800 border border-neutral-700 text-neutral-300 py-2 rounded-lg text-[10px] font-bold hover:bg-neutral-700 uppercase">{lang === 'TC' ? '下載完整備份' : 'DOWNLOAD BACKUP'}</button>
+                              <button onClick={() => backupInputRef.current?.click()} className="min-h-11 bg-neutral-800 border border-neutral-700 text-neutral-300 py-2 rounded-lg text-[10px] font-bold hover:bg-neutral-700 uppercase">{lang === 'TC' ? '還原備份檔' : 'RESTORE BACKUP'}</button>
+                              <input ref={backupInputRef} type="file" accept="application/json,.json" className="hidden" onChange={handleRestoreBackup} />
+                          </div>
                           <button onClick={handleExport} className="w-full bg-white text-black py-2 rounded-lg text-xs font-bold mb-4 active:scale-95 transition-transform flex items-center justify-center gap-2 uppercase"><span>📋 {T.COPY_CODE[lang]}</span></button>
                           <div className="relative mb-4 h-10">
                               <input value={importData} onChange={(e) => setImportData(e.target.value)} placeholder="Paste code..." className="w-full h-full bg-black border border-neutral-700 rounded-lg px-3 text-xs text-white placeholder-neutral-600 focus:border-white outline-none pr-16" />
@@ -616,7 +691,7 @@ const App: React.FC = () => {
                         <span className="text-xs font-bold font-mono">{getFormattedDate(day.date)}</span>
                     </button>
                 ))}
-                <button onClick={handleAddDay} className="flex flex-col items-center justify-center min-w-[36px] h-[40px] rounded-lg border border-dashed border-neutral-700 text-neutral-500 hover:text-white hover:border-neutral-500 transition"><span className="text-base font-bold">+</span></button>
+                <button onClick={handleAddDay} aria-label="Add day" className="flex flex-col items-center justify-center min-w-[44px] h-[44px] rounded-lg border border-dashed border-neutral-700 text-neutral-500 hover:text-white hover:border-neutral-500 transition"><span className="text-base font-bold">+</span></button>
             </div>
         )}
       </header>
@@ -716,6 +791,9 @@ const App: React.FC = () => {
                              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
                         </button>
                     </div>
+                    <p className="-mt-3 mb-4 px-1 text-[9px] leading-relaxed text-neutral-600 uppercase tracking-wide">
+                        {lang === 'TC' ? 'GPT 內容屬建議；出發前請自行確認營業時間、交通及預訂資料。' : 'GPT OUTPUT IS A SUGGESTION. VERIFY HOURS, ROUTES AND BOOKINGS BEFORE YOU GO.'}
+                    </p>
 
                     <div className="relative pl-0.5">
                         {currentDayPlan.items.map((item, index) => (
@@ -856,4 +934,5 @@ const App: React.FC = () => {
 };
 
 export default App;
+
 
