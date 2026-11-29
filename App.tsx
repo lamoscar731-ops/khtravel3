@@ -303,14 +303,14 @@ const App: React.FC = () => {
       try {
           const data = JSON.parse(await file.text());
           const restoredTrips = data?.format === 'khtravel-backup' ? data.trips : data?.trips;
-          if (!Array.isArray(restoredTrips) || !restoredTrips.length || restoredTrips.some((trip: any) => !trip?.id || !trip?.destination || !Array.isArray(trip?.itinerary))) {
+          if (!Array.isArray(restoredTrips) || !restoredTrips.length || restoredTrips.some((trip: any) => !trip?.id || typeof trip?.destination !== 'string' || !Array.isArray(trip?.itinerary) || trip.itinerary.some((day: any) => !Number.isFinite(day?.dayId) || typeof day?.date !== 'string' || !Array.isArray(day?.items)))) {
               throw new Error(lang === 'TC' ? '備份檔格式無效。' : 'This backup file is not valid.');
           }
           if (!confirmAppAction(lang === 'TC' ? '還原會以備份內容取代這部裝置的所有行程。建議先匯出現有備份。繼續？' : 'Restore will replace all trips on this device. Export a backup first if you want to keep them. Continue?')) return;
           const nextTrips: Trip[] = restoredTrips.map((trip: Trip) => ({
               ...trip,
-              flights: trip.flights || [], hotels: trip.hotels || [], budget: trip.budget || [], contacts: trip.contacts || [],
-              checklist: trip.checklist || [], toGoList: trip.toGoList || [], notes: trip.notes || '', coverImage: trip.coverImage || '',
+              flights: Array.isArray(trip.flights) ? trip.flights : [], hotels: Array.isArray(trip.hotels) ? trip.hotels : [], budget: Array.isArray(trip.budget) ? trip.budget : [], contacts: Array.isArray(trip.contacts) ? trip.contacts : [],
+              checklist: Array.isArray(trip.checklist) ? trip.checklist : [], toGoList: Array.isArray(trip.toGoList) ? trip.toGoList : [], notes: trip.notes || '', coverImage: trip.coverImage || '',
           }));
           setTrips(nextTrips);
           const restoredActive = nextTrips.find((trip) => trip.id === data.activeTripId) || nextTrips[0];
@@ -682,11 +682,11 @@ const App: React.FC = () => {
         
         {activeTab === Tab.ITINERARY && (
             <div className="flex px-5 pb-2 overflow-x-auto no-scrollbar gap-2 items-center">
-                <button onClick={() => { vibrate(); setSelectedDay(0); }} className={`flex flex-col items-center justify-center min-w-[44px] h-[40px] p-1.5 rounded-lg transition-all border ${selectedDay === 0 ? 'bg-neutral-100 text-black border-neutral-100 shadow-glow' : 'bg-amber-950/10 text-amber-500/50 border-amber-900/20 hover:border-amber-700/50'}`}>
+                <button onClick={() => { vibrate(); setSelectedDay(0); }} className={`flex flex-col items-center justify-center min-w-[44px] min-h-[44px] p-1.5 rounded-lg transition-all border ${selectedDay === 0 ? 'bg-neutral-100 text-black border-neutral-100 shadow-glow' : 'bg-amber-950/10 text-amber-500/50 border-amber-900/20 hover:border-amber-700/50'}`}>
                     <span className="text-[8px] uppercase font-black tracking-widest leading-none">TO GO</span>
                 </button>
                 {itinerary.map(day => (
-                    <button key={day.dayId} onClick={() => { vibrate(); setSelectedDay(day.dayId); }} className={`flex flex-col items-center min-w-[44px] p-1.5 rounded-lg transition-all border ${selectedDay === day.dayId ? 'bg-neutral-100 text-black border-neutral-100 shadow-glow' : 'bg-neutral-900 text-neutral-500 border-neutral-800 hover:border-neutral-700'}`}>
+                    <button key={day.dayId} onClick={() => { vibrate(); setSelectedDay(day.dayId); }} className={`flex flex-col items-center justify-center min-w-[44px] min-h-[44px] p-1.5 rounded-lg transition-all border ${selectedDay === day.dayId ? 'bg-neutral-100 text-black border-neutral-100 shadow-glow' : 'bg-neutral-900 text-neutral-500 border-neutral-800 hover:border-neutral-700'}`}>
                         <span className="text-[8px] uppercase font-bold tracking-wider">{T.DAY[lang]} {day.dayId}</span>
                         <span className="text-xs font-bold font-mono">{getFormattedDate(day.date)}</span>
                     </button>
@@ -778,16 +778,16 @@ const App: React.FC = () => {
                     </div>
 
                     <div className="flex gap-2 mb-4">
-                        <button onClick={toggleSelectMode} className={`w-10 flex items-center justify-center rounded-lg border transition-all ${isSelectMode ? 'bg-white text-black border-white' : 'bg-neutral-900 text-neutral-500 border-neutral-800 hover:border-neutral-600'}`}>
+                        <button onClick={toggleSelectMode} aria-label="Select itinerary items" className={`w-11 min-h-11 flex items-center justify-center rounded-lg border transition-all ${isSelectMode ? 'bg-white text-black border-white' : 'bg-neutral-900 text-neutral-500 border-neutral-800 hover:border-neutral-600'}`}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                         </button>
-                        <button onClick={handleMapRoute} className="flex-1 bg-neutral-100 border border-white text-black py-2 rounded-lg flex items-center justify-center gap-2 text-[10px] font-bold hover:bg-neutral-300 transition-all uppercase">
+                        <button onClick={handleMapRoute} className="flex-1 min-h-11 bg-neutral-100 border border-white text-black py-2 rounded-lg flex items-center justify-center gap-2 text-[10px] font-bold hover:bg-neutral-300 transition-all uppercase">
                             🗺️ {T.MAP_ROUTE[lang]} {isSelectMode && selectedItemIds.size > 0 ? `(${selectedItemIds.size})` : ''}
                         </button>
-                        <button onClick={handleEnrichItinerary} disabled={isLoading} className="flex-1 bg-neutral-900 border border-neutral-700 text-neutral-300 py-2 rounded-lg flex items-center justify-center gap-2 text-[10px] font-bold hover:border-white transition-all shadow-glow">
+                        <button onClick={handleEnrichItinerary} disabled={isLoading} className="flex-1 min-h-11 bg-neutral-900 border border-neutral-700 text-neutral-300 py-2 rounded-lg flex items-center justify-center gap-2 text-[10px] font-bold hover:border-white transition-all shadow-glow">
                             {isLoading ? <span className="animate-pulse">Thinking...</span> : <span>✨ [GPT]</span>}
                         </button>
-                        <button onClick={handleSmartSort} disabled={isLoading} className={`w-10 bg-neutral-900 border border-neutral-800 text-neutral-400 py-2 rounded-lg flex items-center justify-center transition-all ${isLoading ? 'animate-pulse opacity-50' : ''}`}>
+                        <button onClick={handleSmartSort} aria-label="Sort itinerary" disabled={isLoading} className={`w-11 min-h-11 bg-neutral-900 border border-neutral-800 text-neutral-400 py-2 rounded-lg flex items-center justify-center transition-all ${isLoading ? 'animate-pulse opacity-50' : ''}`}>
                              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
                         </button>
                     </div>
