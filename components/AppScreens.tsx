@@ -195,5 +195,27 @@ export interface CreateTripModalProps {
 export const CreateTripModal: React.FC<CreateTripModalProps> = ({ open, destination, startDate, lang, onDestinationChange, onStartDateChange, onClose, onCreate }) => {
   const t = copy[lang];
   if (!open) return null;
-  return <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/75 p-3 backdrop-blur-sm sm:items-center"><form onSubmit={(event) => { event.preventDefault(); onCreate(); }} className="w-full max-w-md space-y-4 rounded-[28px] border border-white/10 bg-[#171717] p-5 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-2xl"><div className="mx-auto mb-5 h-1 w-10 rounded-full bg-neutral-700 sm:hidden"/><div className="flex items-center justify-between"><h2 className="text-lg font-semibold text-white">{t.createTitle}</h2><button type="button" onClick={onClose} className="text-neutral-500">✕</button></div><label className="block"><span className="mb-2 block text-[10px] font-semibold tracking-[0.14em] text-neutral-500">{t.destination}</span><input autoFocus value={destination} onChange={(event) => onDestinationChange(event.target.value.toUpperCase())} placeholder={t.enterDestination} className="h-12 w-full rounded-xl border border-neutral-700 bg-black px-4 text-sm text-white outline-none focus:border-[#D9B85F]"/></label><label className="block"><span className="mb-2 block text-[10px] font-semibold tracking-[0.14em] text-neutral-500">{t.startDate}</span><input type="date" value={startDate} onChange={(event) => onStartDateChange(event.target.value)} className="h-12 w-full rounded-xl border border-neutral-700 bg-black px-4 text-sm text-white [color-scheme:dark]"/></label><div className="grid grid-cols-2 gap-3 pt-1"><button type="button" onClick={onClose} className="h-12 rounded-xl border border-neutral-700 text-xs font-semibold text-neutral-300">{t.cancel}</button><button type="submit" disabled={!destination.trim()} className="h-12 rounded-xl bg-[#D9B85F] text-xs font-bold text-black disabled:opacity-40">{t.create}</button></div></form></div>;
+  return (
+    <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/75 p-3 backdrop-blur-sm sm:items-center">
+      <form onSubmit={(event) => { event.preventDefault(); onCreate(); }} className="w-full max-w-md space-y-4 rounded-[28px] border border-white/10 bg-[#171717] p-5 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-2xl">
+        <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-neutral-700 sm:hidden" />
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold tracking-[0.08em] text-white" style={{ fontFamily: "inherit" }}>{t.createTitle}</h2>
+          <button type="button" onClick={onClose} className="text-neutral-500">✕</button>
+        </div>
+        <label className="block">
+          <span className="mb-2 block text-[10px] font-semibold tracking-[0.14em] text-neutral-500">{t.destination}</span>
+          <input autoFocus value={destination} onChange={(event) => onDestinationChange(event.target.value.toUpperCase())} placeholder={t.enterDestination} className="h-12 w-full rounded-xl border border-neutral-700 bg-black px-4 text-sm text-white outline-none focus:border-[#D9B85F]" />
+        </label>
+        <label className="block">
+          <span className="mb-2 block text-[10px] font-semibold tracking-[0.14em] text-neutral-500">{t.startDate}</span>
+          <input type="date" value={startDate} onChange={(event) => onStartDateChange(event.target.value)} className="h-10 w-full max-w-[260px] rounded-xl border border-neutral-700 bg-black px-4 text-sm text-white [color-scheme:dark]" />
+        </label>
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <button type="button" onClick={onClose} className="h-12 rounded-xl border border-neutral-700 text-xs font-semibold text-neutral-300">{t.cancel}</button>
+          <button type="submit" disabled={!destination.trim()} className="h-12 rounded-xl bg-[#D9B85F] text-xs font-bold text-black disabled:opacity-40">{t.create}</button>
+        </div>
+      </form>
+    </div>
+  );
 };
