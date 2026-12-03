@@ -145,4 +145,3 @@ export const INITIAL_CONTACTS: EmergencyContact[] = [
   { id: "2", name: "POLICE", number: "110", note: "POLICE" }
 ];
 
-

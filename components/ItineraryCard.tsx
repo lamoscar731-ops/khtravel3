@@ -66,7 +66,7 @@ export const ItineraryCard: React.FC<Props> = ({ item, isLast, onSave, onDelete,
                     <TypeIcon type={formData.type} />
                 </div>
             </div>
-            <div className="flex-1 min-w-0 bg-neutral-900 border border-neutral-800 rounded-lg p-3 shadow-xl mb-3 relative ring-1 ring-neutral-800">
+            <div className="flex-1 min-w-0 bg-[#151515] border border-white/[0.08] rounded-2xl p-4 shadow-xl mb-3 relative ring-1 ring-white/[0.03]">
                 <div className="space-y-3">
                     <div>
                         <label className="text-[9px] text-neutral-600 font-bold block mb-0.5 uppercase tracking-tighter">TIME</label>
@@ -101,8 +101,8 @@ export const ItineraryCard: React.FC<Props> = ({ item, isLast, onSave, onDelete,
                     )}
 
                     <div className="flex gap-2 pt-1">
-                        <button onClick={handleSave} className="flex-1 bg-white text-black py-1.5 rounded-sm text-[10px] font-bold uppercase active:scale-95 transition-all">SAVE</button>
-                        <button onClick={() => setIsEditing(false)} className="flex-1 bg-neutral-800 text-neutral-400 py-1.5 rounded-sm text-[10px] font-bold uppercase active:scale-95 transition-all">CANCEL</button>
+                        <button onClick={handleSave} className="flex-1 bg-[#D9B85F] text-black py-2 rounded-lg text-[10px] font-bold uppercase active:scale-95 transition-all">SAVE</button>
+                        <button onClick={() => setIsEditing(false)} className="flex-1 bg-neutral-800 text-neutral-300 py-2 rounded-lg text-[10px] font-bold uppercase active:scale-95 transition-all">CANCEL</button>
                         <button onClick={() => { if(confirm("DELETE?")) onDelete(item.id); }} className="px-2 text-red-500">🗑️</button>
                     </div>
                 </div>
@@ -116,11 +116,11 @@ export const ItineraryCard: React.FC<Props> = ({ item, isLast, onSave, onDelete,
       {!isLast && <div className="absolute left-[15px] top-8 bottom-[-16px] w-[2px] bg-neutral-900 z-0"></div>}
       <div className="flex flex-col items-center min-w-[32px] z-10">
         <div className={`text-[10px] mb-0.5 font-mono ${isActive ? 'text-white font-bold' : 'text-neutral-600'}`}>{item.time}</div>
-        <div className={`w-8 h-8 rounded-full bg-neutral-950 border flex items-center justify-center shadow-sm relative transition-all ${isActive ? 'border-white shadow-glow' : 'border-neutral-900'}`}>
+        <div className={`w-8 h-8 rounded-full bg-[#141414] border flex items-center justify-center shadow-sm relative transition-all ${isActive ? 'border-[#D9B85F] shadow-glow' : 'border-white/[0.08]'}`}>
           {isSelectMode && isSelected ? <span className="text-black font-bold">✓</span> : <TypeIcon type={item.type} />}
         </div>
       </div>
-      <div className={`flex-1 min-w-0 bg-neutral-950 border rounded-xl p-4 shadow-sm mb-4 relative transition-colors ${isActive ? 'border-neutral-700' : 'border-neutral-900'}`}>
+      <div className={`flex-1 min-w-0 bg-[#141414] border rounded-2xl p-4 shadow-sm mb-4 relative transition-colors ${isActive ? 'border-[#D9B85F]/40' : 'border-white/[0.07]'}`}>
         {!isSelectMode && (
              <button onClick={(e) => { e.stopPropagation(); setIsEditing(true); }} className="absolute top-3 right-3 p-1.5 text-neutral-800 hover:text-white transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
@@ -150,7 +150,7 @@ export const ItineraryCard: React.FC<Props> = ({ item, isLast, onSave, onDelete,
         
         <div className="flex items-center justify-between mt-2 pt-3 border-t border-neutral-900/60">
             <span className="text-[10px] text-neutral-600 truncate flex-1 pr-4 font-medium uppercase">{item.location}</span>
-            <button onClick={handleNavClick} className="flex items-center justify-center bg-white text-black w-8 h-8 rounded-full hover:bg-neutral-200 transition-all shadow-lg active:scale-90 flex-shrink-0">
+            <button onClick={handleNavClick} className="flex items-center justify-center bg-[#D9B85F] text-black w-8 h-8 rounded-full hover:bg-[#E5C96F] transition-all shadow-lg active:scale-90 flex-shrink-0">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="m13 13 6 6"/></svg>
             </button>
         </div>

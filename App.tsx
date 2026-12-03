@@ -10,8 +10,11 @@ import { useTravelData } from './hooks/useTravelData';
 import { jsonStorage, stringStorage, useLocalStorageState } from './hooks/useLocalStorageState';
 import { toDayPlans } from './services/itineraryTextImport';
 import { CloudSyncPanel } from './components/CloudSyncPanel';
+import { BottomNavigation, CreateTripModal, ExploreScreen, HomeScreen, ProfileScreen, TripsScreen } from './components/AppScreens';
+import type { AppPage } from './components/AppScreens';
+import { ArrowLeft, Compass, Settings2 } from 'lucide-react';
 
-enum Tab { ITINERARY = 'ITINERARY', TRIPS = 'TRIPS', UTILITIES = 'UTILITIES' }
+type TripDetailSection = 'ITINERARY' | 'ESSENTIALS' | 'WALLET';
 
 const FLAGS = ['🇯🇵', '🇰🇷', '🇹🇼', '🇨🇳', '🇭🇰', '🇹🇭', '🇻🇳', '🇸🇬', '🇺🇸', '🇬🇧', '🇪🇺', '🇦🇺', '🇨🇦', '🇫🇷', '🇮🇹', '🇪🇸', '🌍'];
 
@@ -29,7 +32,11 @@ const currentDayDate = (plans: DayPlan[], selectedDay: number) =>
 const toLocalISODate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<Tab>(Tab.ITINERARY);
+  const [activeScreen, setActiveScreen] = useState<AppPage>(() => Boolean(new URLSearchParams(window.location.search).get('tripInvite') || localStorage.getItem('kuro_pending_trip_invite')) ? 'PROFILE' : 'HOME');
+  const [detailSection, setDetailSection] = useState<TripDetailSection>('ITINERARY');
+  const [showCreateTrip, setShowCreateTrip] = useState(false);
+  const [createDestination, setCreateDestination] = useState('');
+  const [createStartDate, setCreateStartDate] = useState(toLocalISODate(new Date()));
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [now, setNow] = useState(new Date());
   const [lang, setLang] = useLocalStorageState<Language>('kuro_lang', 'EN', stringStorage);
@@ -123,6 +130,21 @@ const App: React.FC = () => {
 
 
   const currentDayPlan = itinerary.find(d => d.dayId === selectedDay) || (itinerary[0] || { dayId: 1, date: 'N/A', items: [] });
+  const todayISO = toLocalISODate(now);
+  const featuredTrip = [...trips].filter(trip => trip.startDate >= todayISO).sort((a, b) => a.startDate.localeCompare(b.startDate))[0] || trips.find(trip => trip.id === activeTripId) || trips[0] || null;
+
+  const openTrip = (tripId: string) => {
+      vibrate();
+      setActiveTripId(tripId);
+      setDetailSection('ITINERARY');
+      setSelectedDay(1);
+      setActiveScreen('TRIP_DETAILS');
+  };
+
+  const openPlanner = () => {
+      setDetailSection('ITINERARY');
+      setActiveScreen('TRIP_DETAILS');
+  };
 
   const isLiveItem = (item: ItineraryItem, index: number, items: ItineraryItem[]) => {
       if (!currentDayPlan || selectedDay === 0) return false;
@@ -151,11 +173,26 @@ const App: React.FC = () => {
 
   const handleCreateTrip = () => {
       vibrate();
+      setCreateDestination('');
+      setCreateStartDate(toLocalISODate(new Date()));
+      setShowCreateTrip(true);
+  };
+
+  const handleCreateTripForDestination = (destinationValue: string) => {
+      vibrate();
+      setCreateDestination(destinationValue);
+      setCreateStartDate(toLocalISODate(new Date()));
+      setShowCreateTrip(true);
+  };
+
+  const confirmCreateTrip = () => {
+      const tripDestination = createDestination.trim().toUpperCase();
+      if (!tripDestination) return;
       const newTrip: Trip = {
           id: `trip-${Date.now()}`,
-          destination: 'NEW TRIP',
-          startDate: '2024-01-01',
-          itinerary: [{ dayId: 1, date: '2024-01-01', items: [] }],
+          destination: tripDestination,
+          startDate: createStartDate,
+          itinerary: [{ dayId: 1, date: createStartDate, items: [] }],
           flights: [],
           hotels: [],
           budget: [],
@@ -168,7 +205,10 @@ const App: React.FC = () => {
       };
       setTrips(prev => [...prev, newTrip]);
       setActiveTripId(newTrip.id);
-      setActiveTab(Tab.ITINERARY);
+      setSelectedDay(1);
+      setDetailSection('ITINERARY');
+      setActiveScreen('TRIP_DETAILS');
+      setShowCreateTrip(false);
   };
 
   const handleDeleteTrip = () => {
@@ -179,10 +219,11 @@ const App: React.FC = () => {
           setTrips(newTrips);
           setActiveTripId(newTrips[0].id);
           setShowSettings(false);
+          setActiveScreen('TRIPS');
       }
   };
 
-  const [showSettings, setShowSettings] = useState(() => Boolean(new URLSearchParams(window.location.search).get('tripInvite') || localStorage.getItem('kuro_pending_trip_invite')));
+  const [showSettings, setShowSettings] = useState(false);
   const [showFlagSelector, setShowFlagSelector] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [showToGoPicker, setShowToGoPicker] = useState(false); 
@@ -201,7 +242,8 @@ const App: React.FC = () => {
       const localId = `shared-${cloudId}`;
       setTrips(previous => previous.some(trip => trip.id === localId) ? previous : [...previous, { ...joinedTrip, id: localId, cloudId }]);
       setActiveTripId(localId);
-      setActiveTab(Tab.ITINERARY);
+      setDetailSection('ITINERARY');
+      setActiveScreen('TRIP_DETAILS');
       setShowSettings(false);
   }, []);
   const handleCloudReplace = useCallback((cloudTrip: Trip) => {
@@ -348,7 +390,7 @@ const App: React.FC = () => {
           if (!imported.length) throw new Error(lang === 'TC' ? '找不到可匯入的行程。' : 'No itinerary stops were found.');
           setItinerary((previous) => [...previous, ...imported]);
           setSelectedDay(imported[0].dayId);
-          setActiveTab(Tab.ITINERARY);
+          setActiveScreen('TRIP_DETAILS');
           setShowSettings(false);
           showAppAlert(lang === 'TC' ? `已加入 ${imported.length} 日行程。` : `Added ${imported.length} itinerary day(s).`);
       } catch (error) {
@@ -575,17 +617,22 @@ const App: React.FC = () => {
   const hasDestinationMatches = Object.values(COUNTRY_CITIES).some((cities) => cities.some((city) => city.includes(normalizedDestinationSearch)));
 
   return (
-    <div className="app-shell min-h-screen bg-black pb-24 text-neutral-200 font-sans relative">
-          <div className={`fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm items-center justify-center p-6 ${showSettings ? 'flex' : 'hidden'}`}>
-              <div className="bg-neutral-900 border border-neutral-700 rounded-2xl p-6 w-full max-sm shadow-2xl relative overflow-y-auto max-h-[80vh]">
+    <div className="app-shell min-h-screen bg-black pb-[calc(84px+env(safe-area-inset-bottom))] text-neutral-200 font-sans relative">
+          <CreateTripModal
+              open={showCreateTrip}
+              destination={createDestination}
+              startDate={createStartDate}
+              lang={lang}
+              onDestinationChange={setCreateDestination}
+              onStartDateChange={setCreateStartDate}
+              onClose={() => setShowCreateTrip(false)}
+              onCreate={confirmCreateTrip}
+          />
+          <div className={`fixed inset-0 z-[100] bg-black/75 backdrop-blur-md items-end sm:items-center justify-center p-3 ${showSettings ? 'flex' : 'hidden'}`}>
+              <div className="bg-[#171717] border border-white/[0.08] rounded-[28px] p-5 w-full max-w-md shadow-2xl relative overflow-y-auto max-h-[86dvh]">
                   <button onClick={() => setShowSettings(false)} className="absolute top-4 right-4 text-neutral-500 hover:text-white">✕</button>
                   <h3 className="text-lg font-bold text-white mb-6 uppercase tracking-wider text-center">{T.SETTINGS[lang]}</h3>
                   
-                  <div className="absolute top-4 left-6 flex gap-2">
-                      <button onClick={() => { vibrate(); setLang('EN'); }} className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${lang === 'EN' ? 'bg-white text-black' : 'text-neutral-500 border border-neutral-700'}`}>EN</button>
-                      <button onClick={() => { vibrate(); setLang('TC'); }} className={`px-2 py-1 rounded text-[10px] font-bold transition-all ${lang === 'TC' ? 'bg-white text-black' : 'text-neutral-500 border border-neutral-700'}`}>繁</button>
-                  </div>
-
                   <div className="space-y-6 mt-4">
                       <div>
                           <h4 className="text-[10px] text-neutral-500 font-bold uppercase mb-2">{T.TRIP_COVER[lang]}</h4>
@@ -614,14 +661,13 @@ const App: React.FC = () => {
                       </div>
 
                       <div>
-                          <h4 className="text-[10px] text-neutral-500 font-bold uppercase mb-2">{T.SYNC_SHARE[lang]}</h4>
                           <h4 className="text-[10px] text-neutral-500 font-bold uppercase mb-2">{lang === 'TC' ? '備份與還原' : 'BACKUP & RESTORE'}</h4>
                           <div className="grid grid-cols-2 gap-2 mb-4">
                               <button onClick={handleExportBackup} className="min-h-11 bg-neutral-800 border border-neutral-700 text-neutral-300 py-2 rounded-lg text-[10px] font-bold hover:bg-neutral-700 uppercase">{lang === 'TC' ? '下載完整備份' : 'DOWNLOAD BACKUP'}</button>
                               <button onClick={() => backupInputRef.current?.click()} className="min-h-11 bg-neutral-800 border border-neutral-700 text-neutral-300 py-2 rounded-lg text-[10px] font-bold hover:bg-neutral-700 uppercase">{lang === 'TC' ? '還原備份檔' : 'RESTORE BACKUP'}</button>
                               <input ref={backupInputRef} type="file" accept="application/json,.json" className="hidden" onChange={handleRestoreBackup} />
                           </div>
-                          <button onClick={handleExport} className="w-full bg-white text-black py-2 rounded-lg text-xs font-bold mb-4 active:scale-95 transition-transform flex items-center justify-center gap-2 uppercase"><span>📋 {T.COPY_CODE[lang]}</span></button>
+                          <button onClick={handleExport} className="w-full bg-[#D9B85F] text-black py-3 rounded-xl text-xs font-bold mb-4 active:scale-95 transition-transform flex items-center justify-center gap-2 uppercase"><span>📋 {T.COPY_CODE[lang]}</span></button>
                           <div className="relative mb-4 h-10">
                               <input value={importData} onChange={(e) => setImportData(e.target.value)} placeholder="Paste code..." className="w-full h-full bg-black border border-neutral-700 rounded-lg px-3 text-xs text-white placeholder-neutral-600 focus:border-white outline-none pr-16" />
                               <button onClick={handleImport} disabled={!importData} className="absolute right-1 top-1 bottom-1 bg-neutral-800 text-white px-3 rounded-lg text-[10px] font-bold disabled:opacity-50 hover:bg-neutral-700 flex items-center">{T.LOAD[lang]}</button>
@@ -631,7 +677,6 @@ const App: React.FC = () => {
                               <button onClick={handleCopyText} className="bg-neutral-800 border border-neutral-700 text-neutral-300 py-2 rounded-lg text-[10px] font-bold hover:bg-neutral-700 uppercase flex flex-col items-center gap-1"><span>📝 {T.COPY_TEXT[lang]}</span></button>
                           </div>
                           <PasteItineraryImport lang={lang} onImport={handlePasteItinerary} />
-                          <CloudSyncPanel trip={activeTripRecord} lang={lang} onAttach={handleCloudAttach} onJoin={handleCloudJoin} onReplace={handleCloudReplace} />
                       </div>
                       
                       <div className="border-t border-neutral-800 pt-4 mt-4">
@@ -663,45 +708,34 @@ const App: React.FC = () => {
           </div>
       )}
 
-      <header className="fixed top-0 w-full z-50 bg-black/80 backdrop-blur-md border-b border-neutral-900 pt-[env(safe-area-inset-top)]">
-        <div className="px-5 py-2 mt-2 flex justify-between items-center">
-          <div className="flex items-center gap-2" onClick={() => { vibrate(); setShowDestSelector(true); }}>
-             <span className="text-neutral-500 text-[10px] font-normal uppercase tracking-wider">{T.TRIP_TO[lang]}</span>
-             <h1 className="text-lg font-bold tracking-widest text-white cursor-pointer active:opacity-50 border-b border-transparent hover:border-neutral-700 transition-all uppercase flex items-center gap-1">
-                 {destination} <span className="text-[8px] text-neutral-600">▼</span>
-             </h1>
-          </div>
-          <div className="flex gap-4 items-center">
-              <button onClick={() => { vibrate(); setShowNotes(true); }} className="text-neutral-500 hover:text-white transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-              </button>
-              <button onClick={() => setShowSettings(true)} className="text-neutral-500 hover:text-white transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 1.41-3.41"/></svg>
-              </button>
-              <div onClick={handleFlagClick} className="w-8 h-8 rounded-full bg-neutral-800 border border-neutral-700 flex items-center justify-center cursor-pointer active:opacity-70 transition-transform hover:scale-105 shadow-glow text-lg">
-                {userFlag}
-              </div>
-          </div>
+      {activeScreen === 'TRIP_DETAILS' && <header className="fixed top-0 z-50 w-full border-b border-white/[0.08] bg-black/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <div className="mx-auto mt-1 flex max-w-lg items-center gap-3 px-4 py-3">
+          <button onClick={() => setActiveScreen('TRIPS')} aria-label="Back to trips" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 text-neutral-300"><ArrowLeft size={17}/></button>
+          <button onClick={() => { vibrate(); setShowDestSelector(true); }} className="min-w-0 flex-1 text-left">
+             <span className="block text-[9px] font-medium tracking-[0.16em] text-neutral-500">{T.TRIP_TO[lang]}</span>
+             <span className="mt-0.5 block truncate text-base font-semibold tracking-wide text-white">{destination} <span className="text-[9px] text-[#D9B85F]">⌄</span></span>
+          </button>
+          <button onClick={() => { vibrate(); setShowNotes(true); }} aria-label={T.QUICK_NOTES[lang]} className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-neutral-300"><span className="text-sm">▤</span></button>
+          <button onClick={() => setShowSettings(true)} aria-label={T.SETTINGS[lang]} className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-neutral-300"><Settings2 size={16}/></button>
         </div>
-        
-        {activeTab === Tab.ITINERARY && (
-            <div className="flex px-5 pb-2 overflow-x-auto no-scrollbar gap-2 items-center">
-                <button onClick={() => { vibrate(); setSelectedDay(0); }} className={`flex flex-col items-center justify-center min-w-[44px] min-h-[44px] p-1.5 rounded-lg transition-all border ${selectedDay === 0 ? 'bg-neutral-100 text-black border-neutral-100 shadow-glow' : 'bg-amber-950/10 text-amber-500/50 border-amber-900/20 hover:border-amber-700/50'}`}>
-                    <span className="text-[8px] uppercase font-black tracking-widest leading-none">TO GO</span>
-                </button>
-                {itinerary.map(day => (
-                    <button key={day.dayId} onClick={() => { vibrate(); setSelectedDay(day.dayId); }} className={`flex flex-col items-center justify-center min-w-[44px] min-h-[44px] p-1.5 rounded-lg transition-all border ${selectedDay === day.dayId ? 'bg-neutral-100 text-black border-neutral-100 shadow-glow' : 'bg-neutral-900 text-neutral-500 border-neutral-800 hover:border-neutral-700'}`}>
-                        <span className="text-[8px] uppercase font-bold tracking-wider">{T.DAY[lang]} {day.dayId}</span>
-                        <span className="text-xs font-bold font-mono">{getFormattedDate(day.date)}</span>
-                    </button>
-                ))}
-                <button onClick={handleAddDay} aria-label="Add day" className="flex flex-col items-center justify-center min-w-[44px] h-[44px] rounded-lg border border-dashed border-neutral-700 text-neutral-500 hover:text-white hover:border-neutral-500 transition"><span className="text-base font-bold">+</span></button>
-            </div>
-        )}
-      </header>
+        {detailSection === 'ITINERARY' && <div className="flex items-center gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
+          <button onClick={() => { vibrate(); setSelectedDay(0); }} className={`flex min-h-10 min-w-12 flex-col items-center justify-center rounded-xl border px-2 ${selectedDay === 0 ? 'border-[#D9B85F] bg-[#D9B85F] text-black' : 'border-neutral-800 bg-[#151515] text-[#D9B85F]'}`}><span className="text-[8px] font-bold tracking-wider">TO GO</span></button>
+          {itinerary.map(day => <button key={day.dayId} onClick={() => { vibrate(); setSelectedDay(day.dayId); }} className={`flex min-h-10 min-w-12 flex-col items-center justify-center rounded-xl border px-2 ${selectedDay === day.dayId ? 'border-[#D9B85F] bg-[#D9B85F] text-black' : 'border-neutral-800 bg-[#151515] text-neutral-400'}`}><span className="text-[8px] font-semibold tracking-wider">{T.DAY[lang]} {day.dayId}</span><span className="text-[10px] font-mono">{getFormattedDate(day.date)}</span></button>)}
+          <button onClick={handleAddDay} aria-label="Add day" className="grid h-10 min-w-10 place-items-center rounded-xl border border-dashed border-neutral-700 text-[#D9B85F]"><span className="text-base font-bold">+</span></button>
+        </div>}
+        <div className="mx-auto flex max-w-lg gap-2 px-4 pb-3">
+          {([['ITINERARY', lang === 'TC' ? '行程' : 'ITINERARY'], ['ESSENTIALS', lang === 'TC' ? '旅程資料' : 'ESSENTIALS'], ['WALLET', lang === 'TC' ? '預算' : 'WALLET']] as const).map(([section, label]) => <button key={section} onClick={() => { setDetailSection(section); if (section === 'ITINERARY' && selectedDay === 0) setSelectedDay(itinerary[0]?.dayId || 1); }} className={`flex-1 rounded-full py-2 text-[9px] font-semibold tracking-[0.12em] transition ${detailSection === section ? 'bg-[#D9B85F] text-black' : 'border border-white/[0.08] bg-[#141414] text-neutral-400'}`}>{label}</button>)}
+        </div>
+      </header>}
 
-      <main className="px-3 pt-[130px] max-w-lg mx-auto">
-        {activeTab === Tab.ITINERARY ? (
+      <main className={`mx-auto w-full max-w-lg px-4 ${activeScreen !== 'TRIP_DETAILS' ? 'pt-2' : detailSection === 'ITINERARY' ? 'pt-[190px]' : 'pt-[142px]'}`}>
+        {activeScreen === 'HOME' && <HomeScreen trip={featuredTrip} tripsCount={trips.length} fallbackImage="/images/japan-alpine-lake.webp" lang={lang} onOpenTrip={openTrip} onOpenTrips={() => setActiveScreen('TRIPS')} onOpenExplore={() => setActiveScreen('EXPLORE')} onOpenPlanner={openPlanner} onOpenProfile={() => setActiveScreen('PROFILE')} />}
+        {activeScreen === 'TRIPS' && <TripsScreen trips={trips} activeTripId={activeTripId} fallbackImage="/images/japan-alpine-lake.webp" lang={lang} onOpenTrip={openTrip} onCreateTrip={handleCreateTrip} />}
+        {activeScreen === 'EXPLORE' && <ExploreScreen fallbackImage="/images/japan-alpine-lake.webp" lang={lang} onCreateForDestination={handleCreateTripForDestination} />}
+        <div className={activeScreen === 'PROFILE' ? '' : 'hidden'}>
+            <ProfileScreen lang={lang} userFlag={userFlag} activeTripName={activeTripRecord?.destination} onChangeLanguage={setLang} onSelectCountry={handleFlagClick} onOpenSettings={() => setShowSettings(true)} cloudPanel={<CloudSyncPanel trip={activeTripRecord} lang={lang} onAttach={handleCloudAttach} onJoin={handleCloudJoin} onReplace={handleCloudReplace} />} />
+        </div>
+        {activeScreen === 'TRIP_DETAILS' && detailSection === 'ITINERARY' && (
             selectedDay === 0 ? (
                 <div className="animate-fade-in space-y-6 pb-20">
                     <div className="flex justify-between items-end mb-2">
@@ -785,10 +819,10 @@ const App: React.FC = () => {
                         <button onClick={toggleSelectMode} aria-label="Select itinerary items" className={`w-11 min-h-11 flex items-center justify-center rounded-lg border transition-all ${isSelectMode ? 'bg-white text-black border-white' : 'bg-neutral-900 text-neutral-500 border-neutral-800 hover:border-neutral-600'}`}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                         </button>
-                        <button onClick={handleMapRoute} className="flex-1 min-h-11 bg-neutral-100 border border-white text-black py-2 rounded-lg flex items-center justify-center gap-2 text-[10px] font-bold hover:bg-neutral-300 transition-all uppercase">
+                        <button onClick={handleMapRoute} className="flex-1 min-h-11 bg-[#D9B85F] border border-[#E9CC78] text-black py-2 rounded-xl flex items-center justify-center gap-2 text-[10px] font-bold hover:bg-[#E5C96F] transition-all uppercase">
                             🗺️ {T.MAP_ROUTE[lang]} {isSelectMode && selectedItemIds.size > 0 ? `(${selectedItemIds.size})` : ''}
                         </button>
-                        <button onClick={handleEnrichItinerary} disabled={isLoading} className="flex-1 min-h-11 bg-neutral-900 border border-neutral-700 text-neutral-300 py-2 rounded-lg flex items-center justify-center gap-2 text-[10px] font-bold hover:border-white transition-all shadow-glow">
+                        <button onClick={handleEnrichItinerary} disabled={isLoading} className="flex-1 min-h-11 bg-[#181713] border border-[#D9B85F]/40 text-[#E2C56F] py-2 rounded-xl flex items-center justify-center gap-2 text-[10px] font-bold hover:border-[#D9B85F] transition-all shadow-glow">
                             {isLoading ? <span className="animate-pulse">Thinking...</span> : <span>✨ [GPT]</span>}
                         </button>
                         <button onClick={handleSmartSort} aria-label="Sort itinerary" disabled={isLoading} className={`w-11 min-h-11 bg-neutral-900 border border-neutral-800 text-neutral-400 py-2 rounded-lg flex items-center justify-center transition-all ${isLoading ? 'animate-pulse opacity-50' : ''}`}>
@@ -833,10 +867,12 @@ const App: React.FC = () => {
                     </div>
                 </>
             )
-        ) : activeTab === Tab.UTILITIES ? (
+        )}
+        {activeScreen === 'TRIP_DETAILS' && detailSection !== 'ITINERARY' && (
             <>
-                 <h2 className="app-primary-heading mb-3">{T.WALLET[lang]} / {T.ITINERARY[lang]}</h2>
+                 <h2 className="mb-4 pt-1 text-2xl font-semibold tracking-tight text-white">{detailSection === 'ESSENTIALS' ? (lang === 'TC' ? '旅程資料' : 'ESSENTIALS') : (lang === 'TC' ? '預算與清單' : 'WALLET & LISTS')}</h2>
                  <Utilities 
+                    section={detailSection === 'ESSENTIALS' ? 'ESSENTIALS' : 'WALLET'}
                     budget={budget} flights={flights} hotels={hotels} contacts={contacts} checklist={checklist} totalBudget={totalBudget} rates={exchangeRates} exchangeRateDate={travelData.exchangeRateDate}
                     onUpdateFlight={handleUpdateFlight} onUpdateHotel={handleUpdateHotel} onAddFlight={handleAddFlight} onAddHotel={handleAddHotel} onDeleteFlight={handleDeleteFlight} onDeleteHotel={handleDeleteHotel} onAddBudget={handleAddBudget} onUpdateBudget={handleUpdateBudget} onDeleteBudget={handleDeleteBudget} onAddContact={handleAddContact} onUpdateContact={handleUpdateContact} onDeleteContact={handleDeleteContact} onUpdateTotalBudget={setTotalBudget} onAddChecklist={handleAddChecklist} onToggleChecklist={handleToggleChecklist} onDeleteChecklist={handleDeleteChecklist} onAiChecklist={handleAiChecklist} isLoadingAi={isLoading} lang={lang}
                     toBuyList={trips.find(t => t.id === activeTripId)?.toBuyList || []}
@@ -846,43 +882,9 @@ const App: React.FC = () => {
                     onToggleToBuy={(id) => { setTrips(prev => prev.map(t => t.id === activeTripId ? { ...t, toBuyList: (t.toBuyList || []).map(tb => tb.id === id ? { ...tb, checked: !tb.checked } : tb) } : t)); }}
                 />
             </>
-        ) : (
-            <>
-                <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-base font-bold text-white uppercase tracking-tight">{T.MY_TRIPS[lang]}</h2>
-                    <button onClick={handleCreateTrip} className="bg-white text-black text-[10px] font-bold px-3 py-1 rounded active:scale-95 transition-transform uppercase">+ {T.NEW_TRIP[lang]}</button>
-                </div>
-                <div className="grid gap-2">
-                    {trips.map(trip => (
-                        <div key={trip.id} onClick={() => { vibrate(); setActiveTripId(trip.id); setActiveTab(Tab.ITINERARY); }} className={`relative p-4 rounded-xl border transition-all cursor-pointer group overflow-hidden h-32 flex flex-col justify-between ${activeTripId === trip.id ? 'border-white' : 'border-neutral-800 hover:border-neutral-600'}`} style={trip.coverImage ? { backgroundImage: `url(${trip.coverImage})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}>
-                             <div className={`absolute inset-0 ${trip.coverImage ? 'bg-black/60' : 'bg-neutral-900'} z-0`}></div>
-                             <div className="relative z-10 flex justify-between items-start">
-                                 <div><div className="text-[9px] font-bold tracking-widest mb-0.5 text-neutral-400">{trip.startDate}</div><h3 className="text-xl font-black uppercase tracking-tight leading-none mb-0.5 text-white">{trip.destination}</h3></div>
-                                 {activeTripId === trip.id && <span className="bg-white text-black text-[8px] font-bold px-2 py-0.5 rounded-full">{T.ACTIVE[lang]}</span>}
-                             </div>
-                             <div className="relative z-10 text-[9px] font-bold text-neutral-400 uppercase tracking-widest">{trip.itinerary.length} {T.DAYS[lang]} . {Math.max(0, trip.itinerary.length - 1)} {T.NIGHTS[lang]}</div>
-                        </div>
-                    ))}
-                </div>
-            </>
         )}
       </main>
-
-      <nav className="fixed bottom-0 w-full bg-black/95 backdrop-blur-xl border-t border-neutral-900 pb-safe-bottom z-50">
-        <div className="flex justify-around items-center h-[60px] max-w-lg mx-auto">
-            <button onClick={() => { vibrate(); setActiveTab(Tab.ITINERARY); }} className={`flex flex-col items-center gap-0.5 transition-colors ${activeTab === Tab.ITINERARY ? 'text-white' : 'text-neutral-600'}`}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                <span className="text-[8px] font-medium uppercase tracking-wider">{T.SCHEDULE[lang]}</span>
-            </button>
-            <button onClick={() => { vibrate(); setActiveTab(Tab.TRIPS); }} className={`w-10 h-10 rounded-full flex items-center justify-center -mt-5 shadow-lg active:scale-95 transition-all ${activeTab === Tab.TRIPS ? 'bg-white text-black' : 'bg-neutral-800 text-neutral-400 border border-neutral-700'}`}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-            </button>
-            <button onClick={() => { vibrate(); setActiveTab(Tab.UTILITIES); }} className={`flex flex-col items-center gap-0.5 transition-colors ${activeTab === Tab.UTILITIES ? 'text-white' : 'text-neutral-600'}`}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-                <span className="text-[8px] font-medium uppercase tracking-wider">{T.WALLET[lang]}</span>
-            </button>
-        </div>
-      </nav>
+      <BottomNavigation page={activeScreen} lang={lang} onNavigate={(page) => { vibrate(); setActiveScreen(page); }} onCreateTrip={handleCreateTrip} />
 
       {showDestSelector && (
           <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-sm flex flex-col p-6 animate-fade-in">
@@ -944,5 +946,4 @@ const App: React.FC = () => {
 };
 
 export default App;
-
 

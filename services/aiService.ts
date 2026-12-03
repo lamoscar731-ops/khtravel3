@@ -49,12 +49,11 @@ export async function smartSortItinerary(
     { items, lang },
   );
   const originalItems = new Map(items.map((item) => [item.id, item]));
-  const sorted = result.items
-    .map((item) => {
-      const original = originalItems.get(item.id);
-      return original ? { ...original, time: item.time, transitInfo: item.transitInfo } : null;
-    })
-    .filter((item): item is ItineraryItem => item !== null);
+  const sorted: ItineraryItem[] = [];
+  for (const item of result.items) {
+    const original = originalItems.get(item.id);
+    if (original) sorted.push({ ...original, time: item.time, transitInfo: item.transitInfo });
+  }
   return { items: sorted.length === items.length ? sorted : items };
 }
 

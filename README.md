@@ -38,4 +38,3 @@ Add `OPENAI_API_KEY` as a server-side project environment variable in Vercel. `O
 4. Redeploy the Vercel project. Each person signs in by email link. The trip owner enables sync and sends a one-time invite link, valid for seven days.
 
 Cloud writes use a version check. If both devices change the trip before syncing, the app asks which version to keep instead of silently overwriting one. Realtime updates require the `shared_trips` table to be enabled in the Supabase Realtime publication; the SQL script attempts to add it.
-

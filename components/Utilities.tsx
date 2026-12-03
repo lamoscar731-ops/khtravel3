@@ -4,6 +4,7 @@ import { BudgetProps, FlightInfo, HotelInfo, EmergencyContact, Currency, Checkli
 import { TRANSLATIONS } from '../constants';
 
 interface UtilitiesProps {
+    section?: "ESSENTIALS" | "WALLET";
     budget: BudgetProps[];
     flights: FlightInfo[];
     hotels: HotelInfo[];
@@ -72,7 +73,7 @@ const ToBuyListItem: React.FC<{ item: ToBuyItem, onUpdate: (i: ToBuyItem) => voi
 
     if (isEditing) {
         return (
-            <div className="bg-neutral-900 border border-neutral-700 rounded-lg p-3 mb-3 shadow-xl ring-1 ring-neutral-700">
+            <div className="bg-[#171717] border border-white/[0.08] rounded-2xl p-3 mb-3 shadow-xl ring-1 ring-neutral-700">
                 <div className="space-y-2">
                     <InputField label="Item" value={data.item} onChange={v => setData({...data, item: v})} />
                     <InputField label="Shop" value={data.shop} onChange={v => setData({...data, shop: v})} />
@@ -88,7 +89,7 @@ const ToBuyListItem: React.FC<{ item: ToBuyItem, onUpdate: (i: ToBuyItem) => voi
     }
 
     return (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-lg p-3 mb-2 flex items-center gap-3 group relative transition-all hover:border-neutral-700" onClick={() => setIsEditing(true)}>
+        <div className="bg-[#151515] border border-white/[0.07] rounded-2xl p-3 mb-2 flex items-center gap-3 group relative transition-all hover:border-neutral-700" onClick={() => setIsEditing(true)}>
             <button onClick={(e) => { e.stopPropagation(); onToggle(item.id); }} className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors ${item.checked ? 'bg-white border-white' : 'border-neutral-600 hover:border-neutral-400'}`}>
                 {item.checked && <span className="text-black text-[10px] font-bold">✓</span>}
             </button>
@@ -117,7 +118,7 @@ const FlightItem: React.FC<{ flight: FlightInfo, onUpdate: (f: FlightInfo) => vo
 
     if (isEditing) {
         return (
-            <div className="bg-neutral-900 border border-neutral-700 rounded-lg p-3 shadow-xl ring-1 ring-neutral-700 mb-3">
+            <div className="bg-[#171717] border border-white/[0.08] rounded-2xl p-3 shadow-xl ring-1 ring-neutral-700 mb-3">
                 <h3 className="text-white text-xs font-bold mb-3 flex justify-between items-center">Edit Flight
                     <div className="flex gap-2">
                          <button onClick={() => onDelete(flight.id)} className="text-red-400 text-[10px] border border-red-900/50 px-1.5 rounded">Del</button>
@@ -141,7 +142,7 @@ const FlightItem: React.FC<{ flight: FlightInfo, onUpdate: (f: FlightInfo) => vo
         );
     }
     return (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-lg p-3 shadow-sm relative mb-3 group">
+        <div className="bg-[#151515] border border-white/[0.07] rounded-2xl p-3 shadow-sm relative mb-3 group">
              <button onClick={() => setIsEditing(true)} className="absolute top-2 right-2 text-neutral-600 hover:text-white text-[10px] opacity-50 hover:opacity-100 p-1">✎</button>
             <div className="flex justify-between items-center mb-3 border-b border-neutral-800 pb-3">
                 <div className="text-center"><span className="text-xl font-bold text-white block">{flight.departureAirport}</span><span className="text-[9px] text-neutral-500">{flight.departureTime}</span></div>
@@ -187,7 +188,7 @@ const HotelItem: React.FC<{ hotel: HotelInfo, onUpdate: (h: HotelInfo) => void, 
 
     if (isEditing) {
         return (
-             <div className="bg-neutral-900 border border-neutral-700 rounded-lg p-3 shadow-xl ring-1 ring-neutral-700 mb-3">
+             <div className="bg-[#171717] border border-white/[0.08] rounded-2xl p-3 shadow-xl ring-1 ring-neutral-700 mb-3">
                  <h3 className="text-white text-xs font-bold mb-3 flex justify-between items-center">Edit Hotel
                     <div className="flex gap-2">
                         <button onClick={() => onDelete(hotel.id)} className="text-red-400 text-[10px] border border-red-900/50 px-1.5 rounded">Del</button>
@@ -208,7 +209,7 @@ const HotelItem: React.FC<{ hotel: HotelInfo, onUpdate: (h: HotelInfo) => void, 
         );
     }
     return (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-lg p-3 shadow-sm mb-3 relative group">
+        <div className="bg-[#151515] border border-white/[0.07] rounded-2xl p-3 shadow-sm mb-3 relative group">
              <button onClick={() => setIsEditing(true)} className="absolute top-2 right-2 text-neutral-600 hover:text-white text-[10px] opacity-50 hover:opacity-100 p-1">✎</button>
             <div className="flex justify-between items-start mb-1 pr-6">
                 <h3 className="text-sm text-white font-medium pr-4">{formData.name}</h3>
@@ -247,7 +248,7 @@ const ContactItem: React.FC<{ item: EmergencyContact, onUpdate: (c: EmergencyCon
         )
     }
     return (
-        <button onClick={() => setIsEditing(true)} className="bg-neutral-900 border border-neutral-800 p-3 rounded-lg flex flex-col items-center justify-center gap-0.5 active:bg-neutral-800 transition relative group">
+        <button onClick={() => setIsEditing(true)} className="bg-[#151515] border border-white/[0.07] p-3 rounded-2xl flex flex-col items-center justify-center gap-0.5 active:bg-neutral-800 transition relative group">
             <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity"><span className="text-[9px] text-neutral-600">✎</span></div>
             <span className="text-xl">{item.name.toLowerCase().includes('police') ? '👮' : item.name.toLowerCase().includes('ambulance') ? '🚑' : '📞'}</span>
             <span className="text-sm text-white font-bold font-mono">{item.number}</span>
@@ -303,6 +304,8 @@ export const Utilities: React.FC<UtilitiesProps> = (props) => {
     budget, flights, hotels, contacts, rates, checklist, totalBudget, lang,
     toBuyList, onAddToBuy, onUpdateToBuy, onDeleteToBuy, onToggleToBuy
   } = props;
+  const showEssentials = props.section !== "WALLET";
+  const showWallet = props.section !== "ESSENTIALS";
 
   const totalBudgetHkd = budget.reduce((acc, curr) => {
       const rate = rates[curr.currency] || 1;
@@ -326,39 +329,39 @@ export const Utilities: React.FC<UtilitiesProps> = (props) => {
   };
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-5 pb-24">
       {/* TO BUY LIST SECTION */}
-      <section>
+      {showWallet && <section>
           <div className="flex justify-between items-end mb-2 ml-1"><h2 className="text-neutral-500 text-[10px] font-bold tracking-widest uppercase">To Buy List</h2><button onClick={onAddToBuy} className="text-neutral-400 hover:text-white text-[10px] font-bold uppercase tracking-tight">+ New Item</button></div>
           <div className="space-y-1">
               {toBuyList.map(item => <ToBuyListItem key={item.id} item={item} onUpdate={onUpdateToBuy} onDelete={onDeleteToBuy} onToggle={onToggleToBuy} />)}
               {toBuyList.length === 0 && <div className="text-center py-8 border border-dashed border-neutral-800 rounded-lg text-neutral-600 text-[10px] tracking-widest">WISHLIST EMPTY</div>}
           </div>
-      </section>
+      </section>}
 
-      <section>
+      {showEssentials && <section>
           <div className="flex justify-between items-end mb-2 ml-1"><h2 className="text-neutral-500 text-[10px] font-bold tracking-widest uppercase">Flights</h2><button onClick={props.onAddFlight} className="text-neutral-400 hover:text-white text-[10px]">+ ADD</button></div>
           {flights.map(f => <FlightItem key={f.id} flight={f} onUpdate={props.onUpdateFlight} onDelete={props.onDeleteFlight} />)}
-      </section>
+      </section>}
 
-      <section>
+      {showEssentials && <section>
           <div className="flex justify-between items-end mb-2 ml-1"><h2 className="text-neutral-500 text-[10px] font-bold tracking-widest uppercase">Accommodation</h2><button onClick={props.onAddHotel} className="text-neutral-400 hover:text-white text-[10px]">+ ADD</button></div>
           {hotels.map(h => <HotelItem key={h.id} hotel={h} onUpdate={props.onUpdateHotel} onDelete={props.onDeleteHotel} lang={lang} />)}
-      </section>
+      </section>}
 
-      <section>
+      {showEssentials && <section>
         <div className="flex justify-between items-end mb-2 ml-1"><h2 className="text-neutral-500 text-[10px] font-bold tracking-widest uppercase">Emergency</h2><button onClick={props.onAddContact} className="text-neutral-400 hover:text-white text-[10px]">+ ADD</button></div>
         <div className="grid grid-cols-2 gap-2">{contacts.map(contact => <ContactItem key={contact.id} item={contact} onUpdate={props.onUpdateContact} onDelete={props.onDeleteContact} />)}</div>
-      </section>
+      </section>}
 
-      <section>
+      {showEssentials && <section>
         <div className="flex justify-between items-end mb-2 ml-1">
             <h2 className="text-neutral-500 text-[10px] font-bold tracking-widest uppercase">Packing Checklist</h2>
             <button onClick={props.onAiChecklist} disabled={props.isLoadingAi} className="text-neutral-400 hover:text-white text-[10px] active:scale-95 transition-transform">
                 {props.isLoadingAi ? 'THINKING...' : '✨ AI SUGGEST'}
             </button>
         </div>
-        <div className="bg-neutral-900 border border-neutral-800 rounded-lg p-3">
+        <div className="bg-[#151515] border border-white/[0.07] rounded-2xl p-4">
              {checklist.map(item => (
                 <div key={item.id} className="flex items-center gap-3 mb-2 group">
                     <button onClick={() => props.onToggleChecklist(item.id)} className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${item.checked ? 'bg-white border-white' : 'border-neutral-600 hover:border-neutral-400'}`}>
@@ -373,11 +376,11 @@ export const Utilities: React.FC<UtilitiesProps> = (props) => {
                  <button onClick={handleAddItem} disabled={!newItemText.trim()} className="text-[10px] font-bold text-neutral-500 hover:text-white disabled:opacity-30">+</button>
             </div>
         </div>
-      </section>
+      </section>}
 
-      <section>
+      {showWallet && <section>
         <div className="flex justify-between items-end mb-2 ml-1"><h2 className="text-neutral-500 text-[10px] font-bold tracking-widest uppercase">Budget Tracker</h2><span className="text-[8px] text-neutral-700">{props.exchangeRateDate ? `Frankfurter · ${props.exchangeRateDate}` : 'Reference rates · fallback'}</span></div>
-        <div className="bg-neutral-900 border border-neutral-800 rounded-lg overflow-hidden">
+        <div className="bg-[#151515] border border-white/[0.07] rounded-2xl overflow-hidden">
             <div className="p-3 border-b border-neutral-800 flex justify-between items-center bg-neutral-950/30">
                 <span className="text-[10px] text-neutral-400 uppercase font-bold tracking-wider">Trip Limit (HKD)</span>
                 <input type="number" value={totalBudget} onChange={(e) => props.onUpdateTotalBudget(Number(e.target.value))} className="bg-transparent text-right text-sm font-bold text-white outline-none w-24 border-b border-transparent focus:border-neutral-600 transition-colors" />
@@ -389,13 +392,13 @@ export const Utilities: React.FC<UtilitiesProps> = (props) => {
                 <div className={`mt-2 flex justify-between border-t border-neutral-800 pt-2 text-[10px] font-bold ${Math.abs(settlementHkd) < 1 ? 'text-neutral-300' : 'text-white'}`}><span>{Math.abs(settlementHkd) < 1 ? (lang === 'TC' ? '已平帳' : 'Settled') : settlementHkd > 0 ? (lang === 'TC' ? '女朋友應付你' : 'Partner owes you') : (lang === 'TC' ? '你應付女朋友' : 'You owe partner')}</span><span>{Math.abs(settlementHkd) < 1 ? '—' : `HK$${Math.round(Math.abs(settlementHkd)).toLocaleString()}`}</span></div>
                 {unassignedExpenses > 0 && <p className="mt-2 text-[8px] text-amber-700">{lang === 'TC' ? `${unassignedExpenses} 項舊開支未設定付款人，暫不計入分帳。` : `${unassignedExpenses} expense(s) need a payer before they count toward settlement.`}</p>}
             </div>
-            <button onClick={props.onAddBudget} className="w-full py-2 text-[10px] text-neutral-500 hover:text-white hover:bg-neutral-800 transition border-b border-neutral-800">+ ADD EXPENSE</button>
+            <button onClick={props.onAddBudget} className="w-full py-3 text-[10px] font-bold tracking-wider text-[#D9B85F] hover:text-white hover:bg-neutral-800/60 transition border-b border-white/[0.06]">+ ADD EXPENSE</button>
             <div className="bg-neutral-950/50 p-3 flex justify-between items-center">
                 <span className="text-[10px] font-bold text-neutral-400">TOTAL EST. (HKD)</span>
                 <span className={`text-sm font-bold font-mono ${totalBudgetHkd > totalBudget ? 'text-red-400' : 'text-white'}`}>HK${Math.round(totalBudgetHkd).toLocaleString()}</span>
             </div>
         </div>
-      </section>
+      </section>}
     </div>
   );
 };

@@ -10,16 +10,16 @@ export const stringStorage = {
   write: (value: unknown) => String(value),
 };
 
-interface StorageCodec<T> {
-  read: (raw: string) => T;
-  write: (value: T) => string;
+interface StorageCodec {
+  read: (raw: string) => unknown;
+  write: (value: unknown) => string;
 }
 
-export function useLocalStorageState<T>(key: string, fallback: T, codec: StorageCodec<T> = jsonStorage): [T, Dispatch<SetStateAction<T>>] {
+export function useLocalStorageState<T>(key: string, fallback: T, codec: StorageCodec = jsonStorage): [T, Dispatch<SetStateAction<T>>] {
   const [value, setValue] = useState<T>(() => {
     try {
       const stored = localStorage.getItem(key);
-      return stored === null ? fallback : codec.read<T>(stored);
+      return stored === null ? fallback : codec.read(stored) as T;
     } catch {
       return fallback;
     }
