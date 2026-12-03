@@ -617,7 +617,7 @@ const App: React.FC = () => {
   const hasDestinationMatches = Object.values(COUNTRY_CITIES).some((cities) => cities.some((city) => city.includes(normalizedDestinationSearch)));
 
   return (
-    <div className="app-shell min-h-screen bg-black pb-[calc(84px+env(safe-area-inset-bottom))] text-neutral-200 font-sans relative">
+    <div lang={lang === 'EN' ? 'en' : 'zh-Hant'} className="app-shell min-h-screen bg-black pb-[calc(84px+env(safe-area-inset-bottom))] text-neutral-200 font-sans relative">
           <CreateTripModal
               open={showCreateTrip}
               destination={createDestination}
