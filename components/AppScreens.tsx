@@ -10,7 +10,8 @@ const copy = {
     adventure: "YOUR NEXT ADVENTURE", discover: "DISCOVER.", upcoming: "UPCOMING JOURNEY", nextTrip: "YOUR NEXT TRIP",
     myTrips: "MY TRIPS", manageTrips: "Manage your upcoming adventures", aiPlanner: "AI PLANNER", planAi: "Plan with AI",
     explore: "EXPLORE", exploreHint: "Explore destinations", newTrip: "NEW TRIP", trips: "TRIPS", profile: "PROFILE",
-    viewTrip: "VIEW JOURNEY", noTrips: "No trips yet. Create your first trip to get started.", days: "DAYS", nights: "NIGHTS",
+    viewTrip: "VIEW JOURNEY", noTrips: "No trips yet. Create your first trip to get started.", day: "DAY", days: "DAYS", night: "NIGHT", nights: "NIGHTS",
+    upcomingStatus: "UPCOMING", inProgressStatus: "IN PROGRESS", completedStatus: "COMPLETED", plannedStatus: "DATE TBD",
     search: "SEARCH DESTINATIONS", choose: "CHOOSE A DESTINATION", createFor: "PLAN THIS DESTINATION", aiVisual: "TRAVEL INSPIRATION · AI VISUAL",
     profileTitle: "YOUR PROFILE", preferences: "PREFERENCES", language: "LANGUAGE", country: "WEATHER REGION",
     settings: "TRIP DATA & SETTINGS", settingsHint: "Covers, backups, imports and exports", localData: "TRIP DATA IS STORED ON THIS DEVICE UNLESS YOU ENABLE CLOUD SYNC.",
@@ -20,7 +21,8 @@ const copy = {
     adventure: "下一段旅程", discover: "探索旅程。", upcoming: "即將出發", nextTrip: "下一個行程",
     myTrips: "我的行程", manageTrips: "管理即將出發的旅程", aiPlanner: "AI 行程規劃", planAi: "用 AI 規劃",
     explore: "探索目的地", exploreHint: "尋找下一個目的地", newTrip: "建立行程", trips: "行程", profile: "個人資料",
-    viewTrip: "查看行程", noTrips: "暫時未有行程，建立第一個行程開始使用。", days: "日", nights: "晚",
+    viewTrip: "查看行程", noTrips: "暫時未有行程，建立第一個行程開始使用。", day: "日", days: "日", night: "晚", nights: "晚",
+    upcomingStatus: "即將出發", inProgressStatus: "旅途中", completedStatus: "已完成", plannedStatus: "日期未定",
     search: "搜尋目的地", choose: "選擇目的地", createFor: "規劃此目的地", aiVisual: "旅遊靈感 · AI 示意圖",
     profileTitle: "個人資料", preferences: "偏好設定", language: "語言", country: "天氣地區",
     settings: "行程資料與設定", settingsHint: "封面、備份、匯入及匯出", localData: "行程資料預設儲存於此裝置；啟用雲端同步後才會同步至雲端。",
@@ -42,6 +44,37 @@ const photoStyle = (trip: Trip | null, fallbackImage: string): React.CSSProperti
   backgroundSize: "cover",
   backgroundPosition: "center",
 });
+
+function getTripCardMeta(trip: Trip, lang: "EN" | "TC") {
+  const days = Math.max(1, trip.itinerary.length);
+  const nights = Math.max(0, days - 1);
+  const parts = trip.startDate?.slice(0, 10).split("-").map(Number) || [];
+  const [year, month, day] = parts;
+  const validDate = parts.length === 3 && [year, month, day].every(Number.isFinite) && month >= 1 && month <= 12 && day >= 1 && day <= 31;
+  const start = validDate ? new Date(year, month - 1, day, 12) : null;
+  const end = start ? new Date(start) : null;
+  if (end) end.setDate(end.getDate() + days - 1);
+
+  let dateRange = trip.startDate || (lang === "TC" ? "日期未定" : "DATE TBD");
+  if (start && end && !Number.isNaN(start.getTime())) {
+    const formatDay = (date: Date) => new Intl.DateTimeFormat(lang === "TC" ? "zh-HK" : "en-US", { month: lang === "TC" ? "numeric" : "short", day: "numeric" }).format(date);
+    dateRange = lang === "TC"
+      ? `${start.getFullYear()}年${formatDay(start)} – ${start.getFullYear() === end.getFullYear() ? formatDay(end) : `${end.getFullYear()}年${formatDay(end)}`}`
+      : `${start.getFullYear() === end.getFullYear() ? `${formatDay(start)} – ${formatDay(end)}, ${end.getFullYear()}` : `${formatDay(start)}, ${start.getFullYear()} – ${formatDay(end)}, ${end.getFullYear()}`}`;
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const status = !start || !end
+    ? "plannedStatus"
+    : today < start
+      ? "upcomingStatus"
+      : today > end
+        ? "completedStatus"
+        : "inProgressStatus";
+
+  return { days, nights, dateRange, status };
+}
 
 export interface HomeScreenProps {
   trip: Trip | null;
@@ -103,7 +136,46 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({ trips, activeTripId, f
   return (
     <div className="space-y-5 pb-5">
       <div className="flex items-end justify-between pt-2"><div><p className="text-[10px] tracking-[0.16em] text-neutral-500">KH TRAVEL</p><h1 className="mt-1 text-3xl font-semibold tracking-tight text-white">{t.myTrips}</h1></div><button onClick={onCreateTrip} className="flex h-10 items-center gap-2 rounded-full border border-[#D9B85F]/50 px-4 text-xs font-semibold text-[#E2C56F]"><Plus size={15} />{t.newTrip}</button></div>
-      {trips.length === 0 ? <button onClick={onCreateTrip} className="grid min-h-52 w-full place-items-center rounded-3xl border border-dashed border-neutral-700 bg-[#111] text-sm text-neutral-300">{t.noTrips}</button> : <div className="space-y-3">{trips.map((trip) => <button key={trip.id} onClick={() => onOpenTrip(trip.id)} className="relative flex h-44 w-full flex-col justify-between overflow-hidden rounded-3xl border border-white/[0.08] bg-cover bg-center p-4 text-left" style={photoStyle(trip, fallbackImage)}><span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/15" /><span className="relative flex w-full items-start justify-between"><span className="rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[9px] tracking-wider text-white/80">{trip.startDate}</span><span className="flex items-center gap-2">{!trip.coverImage && <span className="rounded-full border border-white/20 bg-black/30 px-2 py-1 text-[8px] tracking-wider text-white/70">{t.aiVisual}</span>}{trip.id === activeTripId && <span className="rounded-full bg-[#D9B85F] px-2.5 py-1 text-[9px] font-bold text-black">{lang === "TC" ? "目前行程" : "ACTIVE"}</span>}</span></span><span className="relative"><span className="block text-2xl font-semibold tracking-tight text-white" style={{ fontFamily: "inherit" }}>{trip.destination}</span><span className="mt-1 flex items-center gap-1 text-[10px] tracking-wide text-white/70"><CalendarDays size={12} />{trip.itinerary.length} {t.days} · {Math.max(0, trip.itinerary.length - 1)} {t.nights}</span></span></button>)}</div>}
+      {trips.length === 0 ? (
+        <button onClick={onCreateTrip} className="grid min-h-52 w-full place-items-center rounded-3xl border border-dashed border-neutral-700 bg-[#111] text-sm text-neutral-300">{t.noTrips}</button>
+      ) : (
+        <div className="space-y-3">
+          {trips.map((trip) => {
+            const meta = getTripCardMeta(trip, lang);
+            const statusLabel = t[meta.status];
+            const selected = trip.id === activeTripId;
+            return (
+              <button
+                key={trip.id}
+                onClick={() => onOpenTrip(trip.id)}
+                aria-label={`${trip.destination}, ${statusLabel}, ${meta.dateRange}, ${meta.days} ${meta.days === 1 ? t.day : t.days}, ${meta.nights} ${meta.nights === 1 ? t.night : t.nights}`}
+                className={`relative flex min-h-44 w-full flex-col justify-between overflow-hidden rounded-3xl border bg-cover bg-center p-4 text-left ${selected ? "border-[#D9B85F]/50 ring-1 ring-[#D9B85F]/20" : "border-white/[0.08]"}`}
+                style={photoStyle(trip, fallbackImage)}
+              >
+                <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/15" />
+                <span className="relative flex w-full min-w-0 items-start justify-between gap-2">
+                  <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-white/20 bg-black/35 px-2.5 py-1 text-[9px] tracking-wide text-white/85">
+                    <CalendarDays size={11} className="shrink-0" />
+                    <span className="truncate">{meta.dateRange}</span>
+                  </span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[8px] font-bold tracking-wide ${meta.status === "completedStatus" ? "border border-white/20 bg-black/45 text-white/75" : "bg-[#D9B85F] text-black"}`}>
+                    {statusLabel}
+                  </span>
+                </span>
+                <span className="relative flex min-w-0 items-end justify-between gap-2">
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 block text-xl font-semibold leading-tight tracking-tight text-white" style={{ fontFamily: "inherit" }}>{trip.destination}</span>
+                    <span className="mt-1 flex items-center gap-1 text-[10px] tracking-wide text-white/75">
+                      {meta.days} {meta.days === 1 ? t.day : t.days} · {meta.nights} {meta.nights === 1 ? t.night : t.nights}
+                    </span>
+                  </span>
+                  {!trip.coverImage && <span className="shrink-0 rounded-full border border-white/20 bg-black/40 px-2 py-1 text-[8px] tracking-wide text-white/75">{t.aiVisual}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
