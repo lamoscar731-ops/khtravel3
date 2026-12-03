@@ -36,7 +36,9 @@ function tripDates(trip: Trip | null, lang: "EN" | "TC", upcoming: boolean) {
   const nights = Math.max(0, days - 1);
   const date = trip.startDate ? new Date(`${trip.startDate}T12:00:00`) : null;
   const year = date && !Number.isNaN(date.getTime()) ? date.getFullYear() : "";
-  return `${lang === "TC" ? (upcoming ? "你的下一個行程" : "已儲存行程") : (upcoming ? "YOUR NEXT TRIP" : "SAVED JOURNEY")}${year ? ` · ${year}` : ""}  /  ${days} ${lang === "TC" ? "日" : "DAYS"} · ${nights} ${lang === "TC" ? "晚" : "NIGHTS"}`;
+  const dayLabel = lang === "TC" ? "日" : days === 1 ? "DAY" : "DAYS";
+  const nightLabel = lang === "TC" ? "晚" : nights === 1 ? "NIGHT" : "NIGHTS";
+  return `${lang === "TC" ? (upcoming ? "你的下一個行程" : "已儲存行程") : (upcoming ? "YOUR NEXT TRIP" : "SAVED JOURNEY")}${year ? ` · ${year}` : ""}  /  ${days} ${dayLabel} · ${nights} ${nightLabel}`;
 }
 
 const photoStyle = (trip: Trip | null, fallbackImage: string): React.CSSProperties => ({
@@ -59,8 +61,14 @@ function getTripCardMeta(trip: Trip, lang: "EN" | "TC") {
   if (start && end && !Number.isNaN(start.getTime())) {
     const formatDay = (date: Date) => new Intl.DateTimeFormat(lang === "TC" ? "zh-HK" : "en-US", { month: lang === "TC" ? "numeric" : "short", day: "numeric" }).format(date);
     dateRange = lang === "TC"
-      ? `${start.getFullYear()}年${formatDay(start)} – ${start.getFullYear() === end.getFullYear() ? formatDay(end) : `${end.getFullYear()}年${formatDay(end)}`}`
-      : `${start.getFullYear() === end.getFullYear() ? `${formatDay(start)} – ${formatDay(end)}, ${end.getFullYear()}` : `${formatDay(start)}, ${start.getFullYear()} – ${formatDay(end)}, ${end.getFullYear()}`}`;
+      ? days === 1
+        ? `${start.getFullYear()}年${formatDay(start)}`
+        : `${start.getFullYear()}年${formatDay(start)} – ${start.getFullYear() === end.getFullYear() ? formatDay(end) : `${end.getFullYear()}年${formatDay(end)}`}`
+      : days === 1
+        ? `${formatDay(start)}, ${start.getFullYear()}`
+        : start.getFullYear() === end.getFullYear()
+          ? `${formatDay(start)} – ${formatDay(end)}, ${end.getFullYear()}`
+          : `${formatDay(start)}, ${start.getFullYear()} – ${formatDay(end)}, ${end.getFullYear()}`;
   }
 
   const today = new Date();
